@@ -1971,7 +1971,7 @@ export default function AdminProductos() {
                           <span>Rosario: {wh.ros ?? 0}</span>
                           <span>Mendoza: {wh.mza ?? 0}</span>
                         </div>
-                        <div className="text-[10px] text-gray-400 mt-1">El stock mostrado en la tienda es solo Córdoba (CBA)</div>
+                        <div className="text-[10px] text-gray-400 mt-1">El stock de la tienda es la SUMA de todos los depósitos (BA + Lugo + Rosario + CBA + Mendoza), no solo CBA.</div>
                       </div>
                     )
                   }
