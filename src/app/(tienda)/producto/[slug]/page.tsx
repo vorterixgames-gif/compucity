@@ -26,8 +26,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const product = await getProductBySlug(slug)
 
-  if (!product) {
-    return { title: 'Producto no encontrado' }
+  // SESIÓN 97: un producto desactivado en el admin (isActive=0) no debe indexarse
+  // ni mostrarse como disponible aunque tenga stock o URL directa (caso BACKUP).
+  if (!product || !product.isActive) {
+    return { title: 'Producto no disponible', robots: { index: false, follow: false } }
   }
 
   const images: string[] = product.images ? JSON.parse(product.images) : []
@@ -78,7 +80,11 @@ export default async function ProductPage({ params }: Props) {
   const { slug } = await params
   const product = await getProductBySlug(slug)
 
-  if (!product) {
+  // SESIÓN 97: isActive=0 (desactivado en el dashboard) => 404 en la ficha.
+  // Antes la ficha ignoraba isActive y mostraba "En stock / Agregar al carrito"
+  // para productos desactivados (reporte dueño: GIGABYTE AERO X16 y MSI RAIDER 18).
+  // Los sin-stock pero ACTIVOS (isActive=1, stock=0) siguen mostrando su ficha (SEO).
+  if (!product || !product.isActive) {
     notFound()
   }
 
