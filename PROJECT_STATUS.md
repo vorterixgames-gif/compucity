@@ -1,6 +1,6 @@
 # Compucity - Project Status
 
-**Ultima actualizacion:** 2026-11-19 (sesión 94 CONFIRMADA en producción por el dueño + consolidado del estado final de precios/dólar s81-s94)
+**Ultima actualizacion:** 2026-11-19 (sesión 95 — RAM Corsair Vengeance DDR5 6000 CL38 visible en Arma tu PC; normalización masiva de RAM de escritorio de la categoría padre)
 
 ---
 
@@ -15,10 +15,10 @@
 - **URL produccion:** https://www.compucityonline.com.ar/
 - **URL admin:** https://www.compucityonline.com.ar/admin
 - **Commit estable:** b32d7f3 (fix: rubro 001-0331 + id Motherboards vigente)
-- **Commit actual:** 6e259f3
+- **Commit actual:** s95-data
 - **Git tag ultimo:** v-seo-optimized (commit c5b7458)
 - **Credenciales admin:** admin@compucity.com / compucity2026
-- **Sesiones totales:** 94
+- **Sesiones totales:** 95
 - **Plan Turso:** Scaler ($5.99/mes, 2.5B rows reads) - upgradeado sesion 43
 
 ## Stack Tecnologico
@@ -1154,6 +1154,16 @@ bash scripts/pre-change-safeguard.sh
 ---
 
 ## Historial de Cambios
+- **2026-11-19 (s95): RAM Corsair Vengeance 16GB DDR5 6000 CL38 AMD EXPO visible en Arma tu PC + normalización masiva de RAM de escritorio.** Sin commit de código (fix de datos vía admin API).
+
+  **Reporte:** la memoria "Memoria Ram UDIMM CORSAIR VENGEANCE 16GB DDR5 6000Mhz CL38 1.35V (1x16) AMD EXPO" (id 6903b8af, stock 60, activa) aparecía en el buscador de la tienda pero NO en el slot Memoria RAM del Arma tu PC (0 de 120 al buscar "corsair" con filtros DDR5/16GB).
+
+  **Causa (misma clase que s83 Puskill/Kingdian/NETAC):** el producto estaba en la categoría PADRE "Memorias RAM" (8fec8068), pero el slot RAM del Arma tu PC solo lee la subcategoría "Memoria RAM PC" (cat-ram-pc-desktop). Nombre con DDR5/UDIMM pasaba whitelist y no era SODIMM; stock>0 y activo. Solo faltaba la categoría.
+
+  **Fix:** PUT categoryId=cat-ram-pc-desktop para el producto reportado + movimiento masivo del resto de RAM de escritorio (nombre con DDR/MEMORIA y sin SODIMM) que seguían en la categoría padre, para que este tipo de reporte no se repita producto por producto. La tienda no pierde visibilidad: /categoria/memorias-ram incluye sus subcategorías.
+
+  **Verificado en producción:** /api/pc-builder?slot=ram (sin cache CDN) pasó de 118 a 165+ memorias e incluye la Corsair CL38 16GB (stock 60). El buscador sigue mostrándola. Nota: el endpoint del builder tiene cache CDN s-maxage=300, así que el cambio puede tardar hasta ~5 min en verse sin cache-buster.
+
 - **2026-11-18 (s94): El descuento efectivo individual vuelve a verse en la tienda (ficha + cards), como línea secundaria.** Commits: 3693bcb (ficha), 6e259f3 (ProductCard).
 
   **Reporte del dueño:** configuró Descuento efectivo individual 4.45% en SKU LENOT82XM0165AR (Notebook Lenovo IdeaPad 16) y el descuento NO aparecía en la página. El preview del admin sí mostraba lista $1.428.375 / efectivo $1.373.103.
