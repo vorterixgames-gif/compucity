@@ -503,7 +503,7 @@ async function main() {
   console.log('▸ Cargando productos existentes de Turso...')
   const SUPPLIER_ID = 'air-intra-1780331633566'
   const existingResult = await tursoExecute(
-    `SELECT id, providerSku, costPrice, stock, price, categoryId, supplierCategory FROM products WHERE providerId = '${SUPPLIER_ID}'`
+    `SELECT id, providerSku, costPrice, stock, price, categoryId, supplierCategory, stockByWarehouse FROM products WHERE providerId = '${SUPPLIER_ID}'`
   )
   const existingBySku = new Map()
   for (const row of existingResult.rows) {
@@ -688,7 +688,10 @@ async function main() {
         // UPDATE
         const needsUpdate =
           Math.abs(costPrice - parseFloat(existing.costPrice || 0)) > 0.01 ||
-          totalStock !== parseInt(existing.stock || 0)
+          totalStock !== parseInt(existing.stock || 0) ||
+          // SESIÓN 98: también actualizar si cambió la DISTRIBUCIÓN por depósito aunque el total sea igual
+          // (antes solo comparaba el total → el desglose por depósito quedaba viejo vs el portal).
+          stockByWarehouseJson !== (existing.stockByWarehouse || '')
         if (needsUpdate) {
           // s51: Solo sobreescribir categoryId si el producto NO tiene uno,
           // o si tiene categoryId = null. Si ya tiene categoría asignada
