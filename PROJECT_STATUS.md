@@ -1,6 +1,6 @@
 # Compucity - Project Status
 
-**Ultima actualizacion:** 2026-12-14 (sesión 96 — stock Air Intra: sync cada 6h + explicación reconciliación por depósito; caso SKU 51316)
+**Ultima actualizacion:** 2026-12-11 (sesión 97 — ficha de producto respeta isActive: desactivados en admin => 404 + noindex en la web)
 
 ---
 
@@ -15,10 +15,10 @@
 - **URL produccion:** https://www.compucityonline.com.ar/
 - **URL admin:** https://www.compucityonline.com.ar/admin
 - **Commit estable:** b32d7f3 (fix: rubro 001-0331 + id Motherboards vigente)
-- **Commit actual:** fa5b87c
+- **Commit actual:** 6b240ec
 - **Git tag ultimo:** v-seo-optimized (commit c5b7458)
 - **Credenciales admin:** admin@compucity.com / compucity2026
-- **Sesiones totales:** 96
+- **Sesiones totales:** 97
 - **Plan Turso:** Scaler ($5.99/mes, 2.5B rows reads) - upgradeado sesion 43
 
 ## Stack Tecnologico
@@ -1154,6 +1154,21 @@ bash scripts/pre-change-safeguard.sh
 ---
 
 ## Historial de Cambios
+- **2026-12-11 (s97): La ficha de producto respeta isActive — un producto desactivado en el dashboard ya no aparece activo en la web.** Commit: 6b240ec.
+
+  **Reporte del dueño:** dos equipos (NOTEBOOK GIGABYTE AERO X16 AMD RYZEN AI 7 350 y MSI RAIDER 18 HX AI A2XWIG-420, ambos proveedor BACKUP) figuran Activo=No en /admin/productos pero su URL pública seguía mostrando "En stock (N disponibles)" + "Agregar al carrito" + WhatsApp (uno llegado vía utm_source=chatgpt.com).
+
+  **Causa raíz:** la ficha `/producto/[slug]` solo hacía `if (!product) notFound()` y pintaba stock/botones según `product.stock`, IGNORANDO `isActive`. El filtro global de stock/activo se aplica a listados (home, categorías, buscador, relacionados, builder) pero la ficha individual se dejó sin filtrar a propósito por SEO (s43). Ese hueco permitía que un producto desactivado (isActive=0) con stock>0 se viera comprable por URL directa.
+
+  **Fix (6b240ec) en src/app/(tienda)/producto/[slug]/page.tsx:**
+  1. `ProductPage`: `if (!product || !product.isActive) notFound()` → isActive=0 devuelve 404.
+  2. `generateMetadata`: isActive=0 (o inexistente) → title "Producto no disponible" + robots noindex/nofollow (no se indexa ni comparte como disponible).
+  3. Se PRESERVA el caso SEO: productos ACTIVOS (isActive=1) sin stock (stock=0) siguen mostrando su ficha con "Sin stock" (no se rompió la decisión s43).
+
+  **Verificado en producción:** las dos URLs reportadas → 404. Productos activos de control (Kingdian DDR4, Cable Noganet HDMI) → 200 sin regresión. Listados y sitemap ya excluían isActive=0, así que tras el fix el desactivado desaparece de toda la web.
+
+  **Nota:** el endpoint por ID (`/api/products?id=`, usado por favoritos/refresh de carrito) sigue sin filtrar isActive a propósito (favoritos). Si un desactivado quedara en un carrito viejo, el refresh de precio no lo reactiva en la ficha (404); evaluar marcarlo no-disponible en carrito como mejora futura.
+
 - **2026-12-14 (s96): Stock Air Intra — sync cada 6h (antes 12h) + reconciliación por depósito. Caso SKU 51316 (Webcam Logitech C270).** Commit: fa5b87c (cron).
 
   **Reporte:** "no me coinciden los stock": el portal de Air Intra muestra Ros=0, Mza=2, Cba=0, Lug=disponible para SKU 51316, pero nuestro admin muestra stock=124.
