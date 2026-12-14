@@ -1,6 +1,6 @@
 # Compucity - Project Status
 
-**Ultima actualizacion:** 2026-11-19 (sesión 95 — RAM Corsair Vengeance DDR5 6000 CL38 visible en Arma tu PC; normalización masiva de RAM de escritorio de la categoría padre)
+**Ultima actualizacion:** 2026-12-14 (sesión 96 — stock Air Intra: sync cada 6h + explicación reconciliación por depósito; caso SKU 51316)
 
 ---
 
@@ -15,10 +15,10 @@
 - **URL produccion:** https://www.compucityonline.com.ar/
 - **URL admin:** https://www.compucityonline.com.ar/admin
 - **Commit estable:** b32d7f3 (fix: rubro 001-0331 + id Motherboards vigente)
-- **Commit actual:** s95-data
+- **Commit actual:** fa5b87c
 - **Git tag ultimo:** v-seo-optimized (commit c5b7458)
 - **Credenciales admin:** admin@compucity.com / compucity2026
-- **Sesiones totales:** 95
+- **Sesiones totales:** 96
 - **Plan Turso:** Scaler ($5.99/mes, 2.5B rows reads) - upgradeado sesion 43
 
 ## Stack Tecnologico
@@ -1154,6 +1154,16 @@ bash scripts/pre-change-safeguard.sh
 ---
 
 ## Historial de Cambios
+- **2026-12-14 (s96): Stock Air Intra — sync cada 6h (antes 12h) + reconciliación por depósito. Caso SKU 51316 (Webcam Logitech C270).** Commit: fa5b87c (cron).
+
+  **Reporte:** "no me coinciden los stock": el portal de Air Intra muestra Ros=0, Mza=2, Cba=0, Lug=disponible para SKU 51316, pero nuestro admin muestra stock=124.
+
+  **Diagnóstico:** nuestro stock = SUMA de los 5 depósitos que devuelve la API (`air`(Buenos Aires)+`lug`+`ros`+`cba`+`mza`), regla de negocio s43 (se despacha desde cualquier depósito). Para 51316 la API devuelve {air:62, lug:59, ros:0, cba:3, mza:0} = 124. El portal que mira el dueño muestra solo 4 columnas (Ros/Mza/Cba/Lug) y OCULTA el depósito Buenos Aires ("air", 62 u.), además de reflejar movimientos intradía en tiempo real; nuestro sync (12h) tenía desfase. El sync solo escribe stock/updatedAt cuando el valor de la API cambia (lastSeenAt se refresca en cada corrida), por eso updatedAt quedó en 2026-11-02 aunque el workflow corra a diario.
+
+  **Acciones:** (1) sync manual disparado (workflow_dispatch) para traer el último stock; (2) cron Air Intra 12h → 6h (0 0,6,12,18 UTC) para reducir el desfase a la mitad, dentro del free tier de GitHub Actions (~540 min/mes); (3) el admin YA permite reconciliar: hover/expand sobre el badge de stock muestra el desglose por depósito (air/lug/ros/cba/mza) que se compara columna a columna con el portal; (4) botón "Sincronizar" en /admin/proveedores para refresh inmediato on-demand.
+
+  **Hallazgo secundario (precios, NO tocado):** el portal factura IVA 21% sobre este producto (neto 18.82 → final 22.77) pero el producto en nuestra DB tiene ivaRate=10.5 individual → sub-facturamos IVA. Pendiente de confirmación del dueño para setear 21% (individual o categoría Webcams).
+
 - **2026-11-19 (s95): RAM Corsair Vengeance 16GB DDR5 6000 CL38 AMD EXPO visible en Arma tu PC + normalización masiva de RAM de escritorio.** Sin commit de código (fix de datos vía admin API).
 
   **Reporte:** la memoria "Memoria Ram UDIMM CORSAIR VENGEANCE 16GB DDR5 6000Mhz CL38 1.35V (1x16) AMD EXPO" (id 6903b8af, stock 60, activa) aparecía en el buscador de la tienda pero NO en el slot Memoria RAM del Arma tu PC (0 de 120 al buscar "corsair" con filtros DDR5/16GB).
